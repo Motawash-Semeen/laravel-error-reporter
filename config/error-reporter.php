@@ -199,6 +199,7 @@ return [
             'bot_token' => env('ERROR_REPORTER_TELEGRAM_BOT_TOKEN'),
             'chat_id' => env('ERROR_REPORTER_TELEGRAM_CHAT_ID'),
             'thread_id' => env('ERROR_REPORTER_TELEGRAM_THREAD_ID'),
+            'api_url' => env('ERROR_REPORTER_TELEGRAM_API_URL', 'https://api.telegram.org'), // self-hosted Bot API server or proxy
         ],
 
         'webhook' => [

@@ -48,6 +48,15 @@ class WebhookChannel extends AbstractChannel
      */
     public function buildPayload(ErrorMessage $errorMessage): array
     {
-        return $errorMessage->toArray();
+        $payload = $errorMessage->toArray();
+
+        // Keep these keys JSON objects ({}) even when empty, so typed consumers can rely on the shape.
+        foreach (['context', 'meta'] as $key) {
+            if (empty($payload[$key])) {
+                $payload[$key] = new \stdClass();
+            }
+        }
+
+        return $payload;
     }
 }

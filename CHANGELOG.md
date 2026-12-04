@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here.
 
+## 2.0.1 - 2026-12-05
+
+### Added
+- `ERROR_REPORTER_TELEGRAM_API_URL` to use a self-hosted Telegram Bot API server or a proxy.
+
+### Fixed
+- The webhook channel now sends empty `context` and `meta` as JSON objects (`{}`) instead of arrays (`[]`).
+
 ## 2.0.0 - 2026-12-05
 
 ### Added

@@ -160,6 +160,30 @@ class ChannelsTest extends TestCase
         });
     }
 
+    public function test_webhook_sends_empty_context_and_meta_as_objects()
+    {
+        Http::fake();
+
+        $this->reporter()->resolveChannel('webhook')->send(ErrorMessage::fromMessage('plain'));
+
+        Http::assertSent(function ($request) {
+            return strpos($request->body(), '"context":{}') !== false
+                && strpos($request->body(), '"meta":{}') !== false;
+        });
+    }
+
+    public function test_telegram_api_url_can_be_changed()
+    {
+        Http::fake();
+        $this->app['config']->set('error-reporter.channels.telegram.api_url', 'https://bot-api.internal/');
+
+        $this->reporter()->resolveChannel('telegram')->send(ErrorMessage::fromMessage('x'));
+
+        Http::assertSent(function ($request) {
+            return $request->url() === 'https://bot-api.internal/bot123:ABC/sendMessage';
+        });
+    }
+
     public function test_http_failures_are_thrown_to_the_reporter()
     {
         Http::fake(['*' => Http::response('rate limited', 429)]);

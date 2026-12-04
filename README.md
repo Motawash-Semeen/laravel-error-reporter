@@ -2,10 +2,14 @@
 
 **Never miss a critical error again.** Get instant notifications on Discord, Slack, Telegram, Email or any webhook when your Laravel application throws an exception.
 
-[![Latest Version](https://img.shields.io/packagist/v/msemeen/laravel-error-reporter?style=flat-square)](https://packagist.org/packages/msemeen/laravel-error-reporter)
+[![Latest Version](https://img.shields.io/packagist/v/msemeen/laravel-error-reporter?style=flat-square&label=release)](https://packagist.org/packages/msemeen/laravel-error-reporter)
+[![Tests](https://img.shields.io/github/actions/workflow/status/Motawash-Semeen/laravel-error-reporter/tests.yml?branch=main&label=tests&style=flat-square)](https://github.com/Motawash-Semeen/laravel-error-reporter/actions/workflows/tests.yml)
+[![Laravel](https://img.shields.io/badge/laravel-8%20%E2%80%93%2013-FF2D20?style=flat-square&logo=laravel&logoColor=white)](#compatibility)
+[![PHP](https://img.shields.io/badge/php-7.3%20%E2%80%93%208.5-777BB4?style=flat-square&logo=php&logoColor=white)](#compatibility)
 [![Total Downloads](https://img.shields.io/packagist/dt/msemeen/laravel-error-reporter?style=flat-square)](https://packagist.org/packages/msemeen/laravel-error-reporter)
 [![License](https://img.shields.io/github/license/Motawash-Semeen/laravel-error-reporter?style=flat-square)](LICENSE)
-[![Tests](https://img.shields.io/github/actions/workflow/status/Motawash-Semeen/laravel-error-reporter/tests.yml?label=tests&style=flat-square)](https://github.com/Motawash-Semeen/laravel-error-reporter/actions)
+
+> **Version 2 is here.** Laravel 13 support, automatic reporting, Telegram and webhook channels, smart grouping and queue support. Coming from 1.x? Read the [upgrade guide](UPGRADE.md).
 
 ## Features
 
@@ -19,6 +23,13 @@
 
 ## Compatibility
 
+| Package | Laravel     | PHP       |
+|---------|-------------|-----------|
+| **2.x** | 8.x – 13.x  | 7.3 – 8.5 |
+| 1.x     | 8.x – 12.x  | 8.1+      |
+
+Version 2 is tested in CI on every pair below:
+
 | Laravel | PHP       |
 |---------|-----------|
 | 13.x    | 8.3 – 8.5 |
@@ -30,24 +41,46 @@
 
 ## Installation
 
+**1. Install the package**
+
 ```bash
-composer require msemeen/laravel-error-reporter
+composer require msemeen/laravel-error-reporter:^2.0
 ```
 
 The service provider and the `ErrorReporter` facade are registered automatically.
 
-Enable at least one channel in your `.env` file (see [Channels](#channels)), then check it:
+**2. Enable a channel** in your `.env` file. For example, Discord:
+
+```env
+ERROR_REPORTER_DISCORD_ENABLED=true
+ERROR_REPORTER_DISCORD_WEBHOOK=https://discord.com/api/webhooks/...
+```
+
+See [Channels](#channels) for Slack, Telegram, Email and webhooks.
+
+**3. Send a test report**
 
 ```bash
 php artisan error-reporter:test
 ```
 
-Optionally publish the config file and email templates:
+It prints the result for each channel. That's it: from now on every exception Laravel reports is sent automatically.
+
+**Optional: publish the config file and email templates**
 
 ```bash
 php artisan vendor:publish --tag=error-reporter-config
 php artisan vendor:publish --tag=error-reporter-views
 ```
+
+### Upgrading from 1.x
+
+```bash
+composer require msemeen/laravel-error-reporter:^2.0
+php artisan config:clear
+```
+
+Most apps need no other changes. Your existing `.env` settings keep working. Read [UPGRADE.md](UPGRADE.md) for the details, mainly: SSL verification is now on, automatic reporting and grouping are on by default, and `ChannelType` is now a class of constants.
 
 ## Usage
 
@@ -178,6 +211,8 @@ ERROR_REPORTER_TELEGRAM_BOT_TOKEN=123456:ABC-DEF...
 ERROR_REPORTER_TELEGRAM_CHAT_ID=-1001234567890
 # Optional, for forum topics
 ERROR_REPORTER_TELEGRAM_THREAD_ID=
+# Optional, for a self-hosted Bot API server or a proxy
+ERROR_REPORTER_TELEGRAM_API_URL=https://api.telegram.org
 ```
 
 Create a bot with [@BotFather](https://t.me/BotFather), add it to your group, and use the group's chat ID.
