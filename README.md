@@ -1,222 +1,304 @@
-# 🚨 Laravel Error Reporter
+# Laravel Error Reporter
 
-**Never miss a critical error again!** Get instant notifications when your Laravel application encounters exceptions.
+**Never miss a critical error again.** Get instant notifications on Discord, Slack, Telegram, Email or any webhook when your Laravel application throws an exception.
 
 [![Latest Version](https://img.shields.io/packagist/v/msemeen/laravel-error-reporter?style=flat-square)](https://packagist.org/packages/msemeen/laravel-error-reporter)
 [![Total Downloads](https://img.shields.io/packagist/dt/msemeen/laravel-error-reporter?style=flat-square)](https://packagist.org/packages/msemeen/laravel-error-reporter)
-[![License](https://img.shields.io/github/license/msemeen/laravel-error-reporter?style=flat-square)](LICENSE)
-[![Tests](https://img.shields.io/github/actions/workflow/status/msemeen/laravel-error-reporter/tests.yml?label=tests&style=flat-square)](https://github.com/msemeen/laravel-error-reporter/actions)
+[![License](https://img.shields.io/github/license/Motawash-Semeen/laravel-error-reporter?style=flat-square)](LICENSE)
+[![Tests](https://img.shields.io/github/actions/workflow/status/Motawash-Semeen/laravel-error-reporter/tests.yml?label=tests&style=flat-square)](https://github.com/Motawash-Semeen/laravel-error-reporter/actions)
 
-## 🔥 Features That Will Save Your Day
+## Features
 
-- **Instant Alerts** - Get notified immediately when errors occur
-- **Multi-Channel Support** - Discord, Slack, Email, and more coming soon!
-- **Smart Grouping** - Similar errors are grouped to avoid notification spam
-- **Zero Config** - Works out of the box with sensible defaults
-- **Lightweight** - No bloated dependencies or database requirements
-- **Laravel 8-12+** - Full support across Laravel versions
+- **Automatic**: every exception Laravel reports is sent. No changes to your exception handler.
+- **Many channels**: Discord, Slack, Telegram, Email and generic webhooks, plus your own drivers.
+- **Smart grouping**: the same error is sent once per time window, and the repeat count is added to the next report.
+- **Safe**: reporting never throws. If a channel is down, the failure goes to your log and your app keeps running.
+- **Useful details**: environment, URL, method, signed-in user ID, artisan command, hostname, stack trace and the "caused by" chain.
+- **Queue support**: optionally send reports from a queue worker so slow webhooks never slow down requests.
+- **Wide compatibility**: Laravel 8, 9, 10, 11, 12 and 13 on PHP 7.3 to 8.5.
 
-```php
-// Never miss an error again!
-try {
-    // Your risky code here
-} catch (\Exception $e) {
-    ErrorReporter::report($e); // That's it!
-}
-```
+## Compatibility
 
-## 🚀 Quick Installation
+| Laravel | PHP       |
+|---------|-----------|
+| 13.x    | 8.3 – 8.5 |
+| 12.x    | 8.2 – 8.5 |
+| 11.x    | 8.2 – 8.4 |
+| 10.x    | 8.1 – 8.3 |
+| 9.x     | 8.0 – 8.2 |
+| 8.x     | 7.3 – 8.1 |
 
-1. Install via Composer:
+## Installation
+
 ```bash
 composer require msemeen/laravel-error-reporter
 ```
 
-2. Publish the config file (optional):
+The service provider and the `ErrorReporter` facade are registered automatically.
+
+Enable at least one channel in your `.env` file (see [Channels](#channels)), then check it:
+
 ```bash
-php artisan vendor:publish --tag=error-reporter-config
+php artisan error-reporter:test
 ```
 
-3. Publish the email template file (optional):
+Optionally publish the config file and email templates:
+
 ```bash
+php artisan vendor:publish --tag=error-reporter-config
 php artisan vendor:publish --tag=error-reporter-views
 ```
 
-## 💡 Why You Need This
+## Usage
 
-Imagine this: It's 3 AM, your production app is crashing, and you have no idea. Customers are frustrated, revenue is being lost. 
+### Automatic reporting
 
-With Laravel Error Reporter, you'll:
+With `ERROR_REPORTER_AUTO_REPORT=true` (the default), every exception that Laravel reports is sent to your enabled channels. Exceptions that Laravel doesn't report (validation errors, 404s and anything in your handler's `dontReport` list) are skipped.
 
-✅ **Catch errors before users report them**  
-✅ **Get notified instantly** via Discord/Slack/Email  
-✅ **Sleep better** knowing you'll be alerted of issues  
-✅ **Fix problems faster** with detailed error reports  
+This works with the classic `app/Exceptions/Handler.php` and with `bootstrap/app.php` on Laravel 11+.
 
-## 📌 Basic Usage
+If you set it up by hand in an older version (`$this->reportable(...)` in your handler), you can keep that code: the same exception is never sent twice.
 
-### Report Exceptions Automatically
+### Report an exception yourself
+
 ```php
-// In your exception handler add below function
 use Msemeen\ErrorReporter\Facades\ErrorReporter;
 
-public function register()
-{
-    $this->reportable(function (Throwable $e) {
-        ErrorReporter::report($e);
-    });
+try {
+    $payment->charge();
+} catch (\Throwable $e) {
+    ErrorReporter::report($e);
 }
 ```
 
-### Send Custom Error Messages
+Add context as an array:
+
 ```php
-// Manually send important notifications
-ErrorReporter::send(
-    'Payment service is down!', 
-    'Critical Service Alert'
-);
+ErrorReporter::report($e, ['order_id' => $order->id]);
 ```
 
-## ⚙️ Configuration
+Or customise the message with a callback:
 
-### Environment Variables
-
-Configure your notification channels in `.env`:
-
-```env
-
-# Discord
-ERROR_REPORTER_DISCORD_ENABLED=true
-ERROR_REPORTER_DISCORD_WEBHOOK=https://discord.com/api/webhooks/...
-ERROR_REPORTER_DISCORD_USERNAME="Error Bot"
-
-# Email
-ERROR_REPORTER_EMAIL_ENABLED=true
-ERROR_REPORTER_EMAIL_TO=admin@example.com
-ERROR_REPORTER_EMAIL_FROM=alerts@example.com
-ERROR_REPORTER_EMAIL_SUBJECT="Application Error Alert"
-
-# Slack
-ERROR_REPORTER_SLACK_ENABLED=true
-ERROR_REPORTER_SLACK_WEBHOOK=https://hooks.slack.com/services/...
-ERROR_REPORTER_SLACK_USERNAME="Error Bot"
-ERROR_REPORTER_SLACK_ICON=":fire:"
-ERROR_REPORTER_SLACK_CHANNEL="#errors"
-```
-
-### Enable/Disable Notification Channels
-
-You can easily enable or disable any notification channel through your `.env` file:
-
-```env
-# Enable/disable specific channels
-ERROR_REPORTER_DISCORD_ENABLED=true
-ERROR_REPORTER_EMAIL_ENABLED=false
-ERROR_REPORTER_SLACK_ENABLED=true
-```
-
-### Setting Up Webhooks
-
-#### Discord Webhook Setup
-1. Open your Discord server
-2. Go to Server Settings > Integrations > Webhooks
-3. Click "New Webhook"
-4. Name your webhook (e.g., "Error Reporter")
-5. Select the channel where errors should be posted
-6. Click "Copy Webhook URL"
-7. Add this URL to your `.env` file as `ERROR_REPORTER_DISCORD_WEBHOOK`
-
-#### Slack Webhook Setup
-1. Go to https://api.slack.com/apps
-2. Click "Create New App" > "From scratch"
-3. Name your app and select your workspace
-4. From the sidebar, click "Incoming Webhooks"
-5. Toggle "Activate Incoming Webhooks" to On
-6. Click "Add New Webhook to Workspace"
-7. Choose the channel to post messages to
-8. Copy the webhook URL
-9. Add this URL to your `.env` file as `ERROR_REPORTER_SLACK_WEBHOOK`
-
-## 🎨 Customization
-
-### Customize Error Messages
 ```php
-ErrorReporter::report($exception, function($message) {
-    return $message->setTitle('Custom Title')
-                  ->addContext('user_id', auth()->id())
-                  ->addContext('request_data', request()->all());
+use Msemeen\ErrorReporter\Support\ErrorMessage;
+
+ErrorReporter::report($e, function (ErrorMessage $message) {
+    return $message->setTitle('Payment failed')
+        ->setLevel('critical')
+        ->addContext('user_id', auth()->id());
 });
 ```
 
-### Advanced Configuration
-You can publish and modify the configuration file for more options:
+`report()` returns `true` when the report was sent or queued.
+
+### Send a custom message
 
 ```php
-// config/error-reporter.php
+ErrorReporter::send('Payment service is down!', 'Critical Service Alert');
 
-return [
-    'enabled' => env('ERROR_REPORTER_ENABLED', true),
-    
-    'grouping' => [
-        'enabled' => true,
-        'threshold' => 5, // Group similar errors if they occur within 5 minutes
-    ],
-    
-    'channels' => [
-        'discord' => [
-            'enabled' => env('ERROR_REPORTER_DISCORD_ENABLED', false),
-            'webhook' => env('ERROR_REPORTER_DISCORD_WEBHOOK'),
-            'username' => env('ERROR_REPORTER_DISCORD_USERNAME', 'Error Reporter'),
-        ],
-        
-        'email' => [
-            'enabled' => env('ERROR_REPORTER_EMAIL_ENABLED', false),
-            'to' => env('ERROR_REPORTER_EMAIL_TO'),
-            'from' => env('ERROR_REPORTER_EMAIL_FROM'),
-            'subject' => env('ERROR_REPORTER_EMAIL_SUBJECT', 'Application Error Alert'),
-        ],
-        
-        'slack' => [
-            'enabled' => env('ERROR_REPORTER_SLACK_ENABLED', false),
-            'webhook' => env('ERROR_REPORTER_SLACK_WEBHOOK'),
-            'username' => env('ERROR_REPORTER_SLACK_USERNAME', 'Error Reporter'),
-            'icon' => env('ERROR_REPORTER_SLACK_ICON', ':warning:'),
-            'channel' => env('ERROR_REPORTER_SLACK_CHANNEL'),
-        ],
-    ],
-    
-    'ignore_exceptions' => [
-        // List exception classes to ignore
-        \Illuminate\Auth\AuthenticationException::class,
-        \Symfony\Component\HttpKernel\Exception\NotFoundHttpException::class,
-    ],
-];
+ErrorReporter::send('Disk usage at 91%', 'Server warning', ['server' => 'web-1']);
 ```
 
-## 📊 Error Filtering
+### Context for every report
 
-Filter out noise by ignoring certain exception types:
+Add these in a service provider's `boot()` method:
 
 ```php
-// In your ServiceProvider or exception handler
+ErrorReporter::context(['release' => config('app.version')]);
+
+ErrorReporter::context(function (ErrorMessage $message) {
+    return ['tenant' => optional(tenant())->id];
+});
+```
+
+### Ignore exceptions
+
+List exceptions in `ignore` in the config file, or add them at runtime:
+
+```php
+ErrorReporter::ignore(\App\Exceptions\PaymentDeclined::class);
+
 ErrorReporter::ignoreExceptions([
     \Illuminate\Validation\ValidationException::class,
     \Symfony\Component\HttpKernel\Exception\NotFoundHttpException::class,
 ]);
+
+// Or decide case by case. Return false to skip.
+ErrorReporter::filter(function (\Throwable $e) {
+    return strpos($e->getMessage(), 'timeout') === false;
+});
 ```
 
-## 🤝 Contributing
+Subclasses are ignored too.
 
-We welcome contributions! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for details.
+### Turn it off at runtime
 
-## 📜 License
+```php
+ErrorReporter::disable();
+ErrorReporter::enable();
+```
 
-This package is open-source software licensed under the [MIT license](LICENSE).
+## Channels
 
----
+### Discord
 
-**Stop flying blind.** Get instant visibility into your application's health today! ✨
+```env
+ERROR_REPORTER_DISCORD_ENABLED=true
+ERROR_REPORTER_DISCORD_WEBHOOK=https://discord.com/api/webhooks/...
+ERROR_REPORTER_DISCORD_USERNAME="Error Bot"
+# Optional
+ERROR_REPORTER_DISCORD_MENTION="@here"
+ERROR_REPORTER_DISCORD_THREAD_ID=
+ERROR_REPORTER_DISCORD_AVATAR=
+```
+
+Reports are sent as a colored embed with the full stack trace attached as `stacktrace.txt`.
+
+To get a webhook URL: open **Server Settings → Integrations → Webhooks → New Webhook**, pick a channel and click **Copy Webhook URL**.
+
+### Slack
+
+```env
+ERROR_REPORTER_SLACK_ENABLED=true
+ERROR_REPORTER_SLACK_WEBHOOK=https://hooks.slack.com/services/...
+# Optional
+ERROR_REPORTER_SLACK_USERNAME="Error Bot"
+ERROR_REPORTER_SLACK_ICON=":fire:"
+ERROR_REPORTER_SLACK_CHANNEL="#errors"
+ERROR_REPORTER_SLACK_MENTION="<!channel>"
+```
+
+To get a webhook URL: go to <https://api.slack.com/apps>, click **Create New App → From scratch**, open **Incoming Webhooks**, turn it on, then click **Add New Webhook to Workspace** and pick a channel.
+
+### Telegram
+
+```env
+ERROR_REPORTER_TELEGRAM_ENABLED=true
+ERROR_REPORTER_TELEGRAM_BOT_TOKEN=123456:ABC-DEF...
+ERROR_REPORTER_TELEGRAM_CHAT_ID=-1001234567890
+# Optional, for forum topics
+ERROR_REPORTER_TELEGRAM_THREAD_ID=
+```
+
+Create a bot with [@BotFather](https://t.me/BotFather), add it to your group, and use the group's chat ID.
+
+### Email
+
+```env
+ERROR_REPORTER_EMAIL_ENABLED=true
+ERROR_REPORTER_EMAIL_TO="admin@example.com, oncall@example.com"
+# Optional
+ERROR_REPORTER_EMAIL_FROM=alerts@example.com
+ERROR_REPORTER_EMAIL_FROM_NAME="Error Reporter"
+ERROR_REPORTER_EMAIL_SUBJECT="Application Error"
+ERROR_REPORTER_EMAIL_MAILER=smtp
+```
+
+Email uses your application's mail settings. Publish the views to change the template.
+
+### Generic webhook
+
+Sends the whole report as JSON to any URL, such as your own service, Zapier, n8n, Make or a Microsoft Teams workflow.
+
+```env
+ERROR_REPORTER_WEBHOOK_ENABLED=true
+ERROR_REPORTER_WEBHOOK_URL=https://example.com/hooks/errors
+ERROR_REPORTER_WEBHOOK_SECRET=some-long-random-string
+```
+
+When a secret is set, every request has an `X-Error-Reporter-Signature` header: the HMAC-SHA256 hex digest of the raw body. Check it like this:
+
+```php
+hash_equals(hash_hmac('sha256', $request->getContent(), $secret), $request->header('X-Error-Reporter-Signature'));
+```
+
+### Several channels of the same type
+
+Each channel has a `driver`, so you can add more than one of a type in `config/error-reporter.php`:
+
+```php
+'channels' => [
+    'slack' => [...],
+
+    'slack-payments' => [
+        'driver' => 'slack',
+        'enabled' => true,
+        'webhook_url' => env('PAYMENTS_SLACK_WEBHOOK'),
+    ],
+],
+```
+
+### Custom channels
+
+Implement `ChannelInterface` and register it in a service provider:
+
+```php
+use Msemeen\ErrorReporter\Contracts\ChannelInterface;
+use Msemeen\ErrorReporter\Support\ErrorMessage;
+
+class PagerChannel implements ChannelInterface
+{
+    public function __construct(private array $config) {}
+
+    public function send(ErrorMessage $message): void
+    {
+        // Throw on failure. The reporter logs it and carries on.
+    }
+}
+
+// AppServiceProvider::boot()
+ErrorReporter::extend('pager', function (array $config, string $name, $app) {
+    return new PagerChannel($config);
+});
+```
+
+```php
+// config/error-reporter.php
+'channels' => [
+    'pager' => ['driver' => 'pager', 'enabled' => true, 'key' => env('PAGER_KEY')],
+],
+```
+
+`ErrorMessage` gives you `getTitle()`, `getMessage()`, `getLevel()`, `getExceptionClass()`, `getLocation()`, `getTrace()`, `getPrevious()`, `getDetails()`, `getContext()`, `getMeta()` and `toArray()`.
+
+## Configuration
+
+| Variable | Default | What it does |
+|----------|---------|--------------|
+| `ERROR_REPORTER_ENABLED` | `true` | Master switch. |
+| `ERROR_REPORTER_ENVIRONMENTS` | all | Comma-separated list, e.g. `production,staging`. |
+| `ERROR_REPORTER_AUTO_REPORT` | `true` | Send every exception Laravel reports. |
+| `ERROR_REPORTER_THROTTLE_ENABLED` | `true` | Group repeats of the same error. |
+| `ERROR_REPORTER_THROTTLE_SECONDS` | `300` | Time window for grouping. |
+| `ERROR_REPORTER_THROTTLE_STORE` | default | Cache store used for grouping. |
+| `ERROR_REPORTER_QUEUE_ENABLED` | `false` | Send reports from a queue worker. |
+| `ERROR_REPORTER_QUEUE_CONNECTION` | default | Queue connection. |
+| `ERROR_REPORTER_QUEUE` | default | Queue name. |
+| `ERROR_REPORTER_HTTP_TIMEOUT` | `10` | Seconds before an HTTP request gives up. |
+| `ERROR_REPORTER_VERIFY_SSL` | `true` | Only set this to `false` on a local machine with a broken CA bundle ("cURL error 60"). |
+| `ERROR_REPORTER_HTTP_PROXY` | none | Proxy URL for outgoing requests. |
+| `ERROR_REPORTER_LOG_CHANNEL` | default | Log channel for delivery failures. |
+
+Publish the config file to change the ignore list, which details are collected (`context`), relative paths and the trace length.
+
+## Troubleshooting
+
+- **Nothing arrives**: run `php artisan error-reporter:test`. It prints the result for each channel.
+- **`cURL error 60: SSL certificate problem`** (often on Windows): fix PHP's CA bundle (`curl.cainfo` in `php.ini`), or set `ERROR_REPORTER_VERIFY_SSL=false` for local development only.
+- **Delivery failures** are written to your log with the prefix `[error-reporter]`.
+- **Config changes have no effect**: run `php artisan config:clear`.
+
+## Testing
 
 ```bash
-composer require msemeen/laravel-error-reporter
+composer install
+composer test
 ```
+
+## Upgrading
+
+See [UPGRADE.md](UPGRADE.md) and [CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+Open-source software licensed under the [MIT license](LICENSE).

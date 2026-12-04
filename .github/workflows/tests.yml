@@ -4,49 +4,82 @@ on:
   push:
     branches: [ main ]
   pull_request:
-    branches: [ main ]
+  workflow_dispatch:
+  schedule:
+    # Weekly run catches breaking changes in new Laravel/PHP releases early.
+    - cron: '0 6 * * 1'
 
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
 
     strategy:
+      fail-fast: false
       matrix:
         include:
-          - php: '8.1'
-            laravel: '^9.0'
-          - php: '8.2'
-            laravel: '^10.0'
-          - php: '8.3'
-            laravel: '^11.0'
+          # Laravel 8 (PHP 7.3 - 8.1)
+          - { php: '7.3', laravel: '8', testbench: '6' }
+          - { php: '7.4', laravel: '8', testbench: '6' }
+          - { php: '8.0', laravel: '8', testbench: '6' }
+          - { php: '8.1', laravel: '8', testbench: '6' }
+          # Laravel 9 (PHP 8.0 - 8.2)
+          - { php: '8.0', laravel: '9', testbench: '7' }
+          - { php: '8.1', laravel: '9', testbench: '7' }
+          - { php: '8.2', laravel: '9', testbench: '7' }
+          # Laravel 10 (PHP 8.1 - 8.3)
+          - { php: '8.1', laravel: '10', testbench: '8' }
+          - { php: '8.2', laravel: '10', testbench: '8' }
+          - { php: '8.3', laravel: '10', testbench: '8' }
+          # Laravel 11 (PHP 8.2 - 8.4)
+          - { php: '8.2', laravel: '11', testbench: '9' }
+          - { php: '8.3', laravel: '11', testbench: '9' }
+          - { php: '8.4', laravel: '11', testbench: '9' }
+          # Laravel 12 (PHP 8.2 - 8.5)
+          - { php: '8.2', laravel: '12', testbench: '10' }
+          - { php: '8.3', laravel: '12', testbench: '10' }
+          - { php: '8.4', laravel: '12', testbench: '10' }
+          - { php: '8.5', laravel: '12', testbench: '10' }
+          # Laravel 13 (PHP 8.3 - 8.5)
+          - { php: '8.3', laravel: '13', testbench: '11' }
+          - { php: '8.4', laravel: '13', testbench: '11' }
+          - { php: '8.5', laravel: '13', testbench: '11' }
+          # Oldest allowed dependencies
+          - { php: '7.3', laravel: '8', testbench: '6', stability: 'prefer-lowest' }
+          - { php: '8.3', laravel: '13', testbench: '11', stability: 'prefer-lowest' }
 
-    name: PHP ${{ matrix.php }} - Laravel ${{ matrix.laravel }}
+    name: PHP ${{ matrix.php }} - Laravel ${{ matrix.laravel }} ${{ matrix.stability }}
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: mbstring, dom, fileinfo
+          extensions: mbstring, dom, fileinfo, json, openssl
           coverage: none
           tools: composer:v2
 
-      - name: Cache composer dependencies
-        uses: actions/cache@v3
+      - name: Get composer cache directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache composer downloads
+        uses: actions/cache@v4
         with:
-          path: vendor
-          key: ${{ runner.os }}-php-${{ matrix.php }}-composer-${{ hashFiles('**/composer.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-php-${{ matrix.php }}-composer-
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-php${{ matrix.php }}-l${{ matrix.laravel }}-${{ matrix.stability }}-${{ hashFiles('composer.json') }}
+          restore-keys: composer-php${{ matrix.php }}-l${{ matrix.laravel }}-
 
       - name: Install dependencies
         run: |
-          composer require "laravel/framework:${{ matrix.laravel }}" --no-interaction --no-update
-          composer update --prefer-dist --no-interaction --no-progress
+          composer require --dev "laravel/framework:^${{ matrix.laravel }}.0" "orchestra/testbench:^${{ matrix.testbench }}.0" --no-interaction --no-update
+          composer update --${{ matrix.stability || 'prefer-stable' }} --prefer-dist --no-interaction --no-progress
+
+      - name: Show installed versions
+        run: composer show laravel/framework orchestra/testbench phpunit/phpunit | grep -E '^(name|versions)'
 
       - name: Execute tests
         run: vendor/bin/phpunit

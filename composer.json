@@ -1,12 +1,54 @@
 {
     "name": "msemeen/laravel-error-reporter",
-    "description": "Laravel package to report errors to Discord or Email",
+    "description": "Instant error notifications for Laravel: Discord, Slack, Telegram, Email and custom webhooks. Supports Laravel 8 to 13.",
+    "keywords": [
+        "laravel",
+        "error",
+        "exception",
+        "reporting",
+        "monitoring",
+        "notifications",
+        "discord",
+        "slack",
+        "telegram",
+        "email",
+        "webhook"
+    ],
     "type": "library",
     "license": "MIT",
+    "homepage": "https://github.com/Motawash-Semeen/laravel-error-reporter",
+    "support": {
+        "issues": "https://github.com/Motawash-Semeen/laravel-error-reporter/issues",
+        "source": "https://github.com/Motawash-Semeen/laravel-error-reporter"
+    },
+    "require": {
+        "php": "^7.3|^8.0",
+        "ext-json": "*",
+        "guzzlehttp/guzzle": "^6.5.5|^7.0|^8.0",
+        "illuminate/contracts": "^8.0|^9.0|^10.0|^11.0|^12.0|^13.0",
+        "illuminate/http": "^8.0|^9.0|^10.0|^11.0|^12.0|^13.0",
+        "illuminate/support": "^8.0|^9.0|^10.0|^11.0|^12.0|^13.0"
+    },
+    "require-dev": {
+        "orchestra/testbench": "^6.0|^7.0|^8.0|^9.0|^10.0|^11.0",
+        "phpunit/phpunit": "^9.5|^10.0|^11.0|^12.0|^13.0"
+    },
+    "suggest": {
+        "illuminate/mail": "Required for the email channel (included in laravel/framework).",
+        "illuminate/queue": "Required to send reports in the background (included in laravel/framework)."
+    },
     "autoload": {
         "psr-4": {
             "Msemeen\\ErrorReporter\\": "src/"
         }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Msemeen\\ErrorReporter\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit"
     },
     "extra": {
         "laravel": {
@@ -18,14 +60,8 @@
             }
         }
     },
-    "require": {
-        "php": "^8.1",
-        "illuminate/support": "^8.0|^9.0|^10.0|^11.0|^12.0|^12.1",
-        "guzzlehttp/guzzle": "^7.0"
-    },
-    "require-dev": {
-        "phpunit/phpunit": "^9.5",
-        "mockery/mockery": "^1.5"
+    "config": {
+        "sort-packages": true
     },
     "minimum-stability": "dev",
     "prefer-stable": true
