@@ -145,9 +145,13 @@ class ChannelsTest extends TestCase
         $this->reporter()->resolveChannel('webhook')->send($this->exceptionMessage());
 
         Http::assertSent(function ($request) {
-            $data = $request->data();
+            // Decode the raw body: on Laravel 8, data() runs raw string bodies through parse_str().
+            $data = json_decode($request->body(), true);
+            $contentType = $request->header('Content-Type');
 
-            return $request->url() === 'https://hooks.example.test/errors'
+            return is_array($data)
+                && isset($contentType[0]) && strpos($contentType[0], 'application/json') === 0
+                && $request->url() === 'https://hooks.example.test/errors'
                 && $request->hasHeader('X-Team', 'core')
                 && $request->hasHeader(WebhookChannel::SIGNATURE_HEADER, hash_hmac('sha256', $request->body(), 's3cret'))
                 && $data['exception']['class'] === RuntimeException::class
