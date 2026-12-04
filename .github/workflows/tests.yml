@@ -50,9 +50,15 @@ jobs:
 
     name: PHP ${{ matrix.php }} - Laravel ${{ matrix.laravel }} ${{ matrix.stability }}
 
+    env:
+      # Older Laravel releases (8-11) have published security advisories and
+      # Composer 2.9+ refuses to install them. We still test against them on
+      # purpose to prove compatibility, so allow them here (CI only).
+      COMPOSER_NO_SECURITY_BLOCKING: 1
+
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -75,11 +81,14 @@ jobs:
 
       - name: Install dependencies
         run: |
+          composer --version
+          composer config --global audit.block-insecure false || true
+          composer config --global policy.advisories.block false || true
           composer require --dev "laravel/framework:^${{ matrix.laravel }}.0" "orchestra/testbench:^${{ matrix.testbench }}.0" --no-interaction --no-update
           composer update --${{ matrix.stability || 'prefer-stable' }} --prefer-dist --no-interaction --no-progress
 
       - name: Show installed versions
-        run: composer show laravel/framework orchestra/testbench phpunit/phpunit | grep -E '^(name|versions)'
+        run: composer show | grep -E '^(laravel/framework|orchestra/testbench|phpunit/phpunit) '
 
       - name: Execute tests
         run: vendor/bin/phpunit
